@@ -18,6 +18,17 @@ function App() {
   // Custom holidays/exceptions list (day numbers)
   const [holidays, setHolidays] = useState([]);
   
+  // Storage keys for persisting Google session
+  const STORAGE_KEY_TOKEN = 'google_access_token';
+  const STORAGE_KEY_PROFILE = 'google_user_profile';
+  const STORAGE_KEY_EXPIRES = 'google_token_expires_at';
+
+  const clearStoredAuth = () => {
+    localStorage.removeItem(STORAGE_KEY_TOKEN);
+    localStorage.removeItem(STORAGE_KEY_PROFILE);
+    localStorage.removeItem(STORAGE_KEY_EXPIRES);
+  };
+
   // Google Credentials OAuth states
   const [clientId, setClientId] = useState(() => localStorage.getItem('google_client_id') || import.meta.env.VITE_GOOGLE_CLIENT_ID || '');
   const [accessToken, setAccessToken] = useState('');
@@ -30,6 +41,30 @@ function App() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
+  // Check and restore stored Google session on app mount
+  useEffect(() => {
+    const storedToken = localStorage.getItem(STORAGE_KEY_TOKEN);
+    const storedProfileStr = localStorage.getItem(STORAGE_KEY_PROFILE);
+    const storedExpiresAt = localStorage.getItem(STORAGE_KEY_EXPIRES);
+
+    if (storedToken && storedProfileStr && storedExpiresAt) {
+      const expiresAtNum = parseInt(storedExpiresAt, 10);
+      if (!isNaN(expiresAtNum) && expiresAtNum > Date.now()) {
+        try {
+          const profileObj = JSON.parse(storedProfileStr);
+          setAccessToken(storedToken);
+          setUserProfile(profileObj);
+        } catch (e) {
+          console.error('Failed to parse stored user profile', e);
+          clearStoredAuth();
+        }
+      } else {
+        // Token expired, clear storage
+        clearStoredAuth();
+      }
+    }
+  }, []);
+
   // Reset holidays when month or year changes
   useEffect(() => {
     setHolidays([]);
@@ -37,8 +72,6 @@ function App() {
     setSuccess('');
     setError('');
   }, [month, year]);
-
-
 
   // Compute calendar grid cells (Monday - Sunday Vietnamese layout)
   const calendarCells = useMemo(() => {
@@ -101,6 +134,14 @@ function App() {
         setAccessToken(authRes.access_token);
         const profile = await fetchGoogleUserProfile(authRes.access_token);
         setUserProfile(profile);
+
+        // Save to localStorage
+        const expiresInSec = authRes.expires_in ? parseInt(authRes.expires_in, 10) : 3600;
+        const expiresAtMs = Date.now() + expiresInSec * 1000;
+        localStorage.setItem(STORAGE_KEY_TOKEN, authRes.access_token);
+        localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify(profile));
+        localStorage.setItem(STORAGE_KEY_EXPIRES, expiresAtMs.toString());
+
         setSuccess(`Đã kết nối thành công với tài khoản Google: ${profile.name}`);
       }
     } catch (err) {
@@ -115,6 +156,7 @@ function App() {
     setAccessToken('');
     setUserProfile(null);
     setShareLink('');
+    clearStoredAuth();
     setSuccess('Đã đăng xuất tài khoản Google.');
   };
 

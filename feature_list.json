@@ -1,0 +1,32 @@
+[
+  {
+    "id": "persist-google-session-f5",
+    "title": "Persist Google session on F5 refresh",
+    "user_visible_behavior": "Pressing F5 after logging in keeps the user profile visible and Google Drive upload functional without asking for re-authentication.",
+    "verification_command": "Pressing F5 after logging in keeps the user profile visible and the Google Drive upload capability functional without asking for re-authentication (provided the 1-hour token has not expired).",
+    "status": "passing-unverified",
+    "evidence": "fast mode — no test evidence",
+    "notes": "Persisted access token, profile, and expiration in localStorage",
+    "priority": "P1"
+  },
+  {
+    "id": "auto-clear-expired-tokens",
+    "title": "Clear expired tokens upon page reload",
+    "user_visible_behavior": "Reloading the page when token is expired resets state to logged out without unexpected API errors.",
+    "verification_command": "Reloading the page when expires_at < Date.now() resets the state to logged out without unexpected API errors.",
+    "status": "passing-unverified",
+    "evidence": "fast mode — no test evidence",
+    "notes": "Checked expiration timestamp on mount and cleared storage if expired",
+    "priority": "P1"
+  },
+  {
+    "id": "clear-session-on-signout",
+    "title": "Clear session on Sign Out",
+    "user_visible_behavior": "Clicking Sign Out removes all stored Google auth tokens and profile data from localStorage.",
+    "verification_command": "Clicking Sign Out removes all stored Google auth tokens and profile data from localStorage.",
+    "status": "passing-unverified",
+    "evidence": "fast mode — no test evidence",
+    "notes": "Added clearStoredAuth to handleSignOut",
+    "priority": "P1"
+  }
+]
